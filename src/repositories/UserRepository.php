@@ -9,7 +9,8 @@ use App\Model\User;
 use PDO;
 use PDOException;
 
-final class UserRepository
+// Bez final: testy jednostkowe (tests/) podstawiają atrapę zamiast prawdziwej bazy.
+class UserRepository
 {
     private const COLUMNS = 'id, email, name, role, password_hash, is_blocked';
 
