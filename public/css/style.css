@@ -10,6 +10,8 @@
   --color-link: #ae3200;
   --color-accent: #ff5a1f;
   --color-accent-hover: #ff7a4a;
+  /* Akcent jako kolor TEKSTU: #ff5a1f ma na jasnym tle kontrast 2,9 – ten odcień ≥ 4,5 (WCAG AA) */
+  --color-accent-text: #b93d0e;
   --color-on-accent: #541400;
   --color-error: #93000a;
   --color-error-surface: #ffdad6;
@@ -50,6 +52,7 @@
   --color-text: #e5e2e3;
   --color-muted: #e4beb3;
   --color-link: #ffb59e;
+  --color-accent-text: #ff7a4a;   /* ≥ 4,8 także na --color-chip */
   --color-error: #ffb4ab;
   --color-error-surface: #93000a;
   --color-on-error-surface: #ffdad6;
@@ -154,7 +157,7 @@ input:focus-visible {
   font-size: 0.75rem;
   font-weight: 700;
   line-height: 1;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 /* Wariant z ekranu logowania: bez nawigacji i konta, header nie jest przyklejony */
@@ -829,7 +832,7 @@ input:focus-visible {
   font-size: clamp(3rem, 12vw, 6rem);
   font-weight: 700;
   line-height: 1;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .error-page a {
@@ -1001,7 +1004,7 @@ input:focus-visible {
 rect.share-0 { fill: var(--color-accent); }
 rect.share-1 { fill: var(--color-info); }
 rect.share-2 { fill: var(--color-muted); }
-li.share-0 { color: var(--color-accent); }
+li.share-0 { color: var(--color-accent-text); }
 li.share-1 { color: var(--color-info); }
 li.share-2 { color: var(--color-muted); }
 
@@ -1162,7 +1165,7 @@ li.share-2 { color: var(--color-muted); }
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-placeholder);
+  color: var(--color-muted);
 }
 
 .exp-card-title {
@@ -1785,7 +1788,7 @@ li.share-2 { color: var(--color-muted); }
   letter-spacing: 0.08em;
   text-align: center;
   text-transform: uppercase;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .checkpoint-remove {
@@ -3653,7 +3656,7 @@ li.share-2 { color: var(--color-muted); }
 }
 
 .user-state {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   background-color: var(--color-chip);
 }
 
@@ -3731,5 +3734,5 @@ li.share-2 { color: var(--color-muted); }
   font-size: 2rem;
   font-weight: 700;
   line-height: 1;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
