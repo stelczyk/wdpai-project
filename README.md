@@ -234,6 +234,22 @@ Testy w [`tests/`](tests/) nie potrzebują bazy ani sieci: serwisy dostają w ko
 | `RegistrationServiceTest` | reguły e-maila (pusty, zły format, limit 254 znaków) i hasła (min. 8 znaków, max 72 bajty dla bcrypt, powtórzenie) |
 | `UserAdminServiceTest` | blokada / usunięcie konta, zakaz działania na własnym koncie, 404, kapitan wyprawy (błąd FK `23503`), inne błędy bazy nie są tłumione |
 
+## Responsywność
+
+Układy oparte na flexbox i gridzie (`repeat(auto-fit, minmax(…))`), które same przechodzą z kolumn w rzędy; media
+queries tylko tam, gdzie zmienia się układ – mobile first, punkty przełamania w `rem`:
+
+| Szerokość | Co się zmienia |
+|---|---|
+| < 30rem (480 px) – telefon | nagłówek bez imienia użytkownika, karty i formularze w jednej kolumnie, zakładki statusów zawijane |
+| ≥ 48rem (768 px) – tablet | nagłówek przyklejony do góry, stopka w jednym rzędzie, ranking jako tabela (na telefonie – karty), kafelki podsumowań rankingu i panelu kapitana w jednym rzędzie (na telefonie 2 × 2), szersze pola wierszy checkpointów w kreatorze wyprawy |
+| ≥ 64rem (1024 px) – komputer | nagłówek w jednym rzędzie z rozwijanym przełącznikiem wypraw, dashboard i „Dodaj aktywność” z panelem bocznym |
+
+**Sprawdzenie:** 11 ekranów × 5 szerokości (320, 375, 768, 1024, 1440 px) w Edge – skrypt mierzy poziome
+przewijanie strony i elementy wystające poza ekran, do tego przegląd zrzutów. Wynik: **0 problemów** (przed poprawkami:
+u administratora na 768 px nagłówek wystawał o 3 px, linki i imię łamały się na dwie linie, na telefonie przyklejony
+nagłówek zasłaniał ¼ ekranu, a zakładki statusów chowały się za przewijaniem w bok).
+
 ## Raport WCAG
 
 **Data:** 3 grudnia 2026 · **Narzędzie:** Lighthouse 13.7 (kategoria Accessibility, silnik axe-core) w Microsoft Edge 158 ·

@@ -106,7 +106,7 @@ return [
     'expeditions.no_results_text' => 'Change the search phrase or pick another tab.',
     'expeditions.clear_filters' => 'Clear filters',
     'expeditions.join_label' => 'Expedition PIN code',
-    'expeditions.join_placeholder' => 'Expedition code (6 digits)',
+    'expeditions.join_placeholder' => 'Code (6 digits)',
     'expeditions.join_submit' => 'Join',
     'expeditions.join_loading' => 'Joining…',
     'expeditions.join_invalid' => 'The expedition code has 6 digits.',

@@ -106,7 +106,7 @@ return [
     'expeditions.no_results_text' => 'Zmień wyszukiwaną frazę albo wybierz inną zakładkę.',
     'expeditions.clear_filters' => 'Wyczyść filtry',
     'expeditions.join_label' => 'Kod PIN wyprawy',
-    'expeditions.join_placeholder' => 'Kod wyprawy (6 cyfr)',
+    'expeditions.join_placeholder' => 'Kod (6 cyfr)',
     'expeditions.join_submit' => 'Dołącz',
     'expeditions.join_loading' => 'Dołączanie…',
     'expeditions.join_invalid' => 'Kod wyprawy to 6 cyfr.',

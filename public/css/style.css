@@ -118,9 +118,9 @@ input[type="date"]:focus-within {
 }
 
 /* Header i footer (Figma: ramki Header i Footer) – treść rozciągnięta do brzegów okna */
+/* Na telefonie nie jest przyklejony: ma ~150 px (logo, przełącznik wypraw, nawigacja) i zasłaniałby ćwierć ekranu */
 .site-header {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 10;
   border-bottom: 1px solid var(--color-divider);
   background-color: color-mix(in srgb, var(--color-background) 90%, transparent);
@@ -737,20 +737,13 @@ input[type="date"]:focus-within {
     padding-inline: var(--space-4);
   }
 
-  /* Od tabletu nawigacja w jednym rzędzie z logo, linki na całą wysokość headera */
-  .site-header-inner {
-    flex-wrap: nowrap;
-    height: 4rem;
-    padding-top: 0;
-    column-gap: var(--space-5);
+  .site-header {
+    position: sticky;
+    top: 0;
   }
 
   .footer-dot {
     display: inline;
-  }
-
-  .header-actions {
-    gap: var(--space-3);
   }
 
   .site-footer-inner {
@@ -758,22 +751,6 @@ input[type="date"]:focus-within {
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3) var(--space-4);
-  }
-
-  .site-nav {
-    order: 0;
-    width: auto;
-    align-self: stretch;
-  }
-
-  .site-nav ul,
-  .site-nav li {
-    height: 100%;
-  }
-
-  .site-nav a {
-    height: 100%;
-    padding-inline: var(--space-1);
   }
 
   .auth {
@@ -1488,6 +1465,18 @@ li.share-2 { color: var(--color-muted); }
   padding: 0;
   overflow-x: auto;
   list-style: none;
+}
+
+/* Telefon: 4 zakładki w dwóch rzędach zamiast paska przewijanego w bok – ucięta „W trakcie realiza…”
+   słabo sugerowała, że są dalsze zakładki, a ukryty pasek przewijania łatwo przeoczyć */
+@media (max-width: 47.99rem) {
+  .exp-tabs {
+    flex-wrap: wrap;
+  }
+
+  .exp-tabs li {
+    flex: 1 1 40%;
+  }
 }
 
 .exp-tabs a {
@@ -2653,6 +2642,37 @@ li.share-2 { color: var(--color-muted); }
   }
 }
 
+/* Jeden rząd (logo, przełącznik, linki, akcje) dopiero od 64rem – na tablecie 768 px linki i imię
+   łamały się na dwie linie, a u administratora „Wyloguj” wychodził poza ekran. Tablet ma układ jak telefon. */
+@media (min-width: 64rem) {
+  .site-header-inner {
+    flex-wrap: nowrap;
+    height: 4rem;
+    padding-top: 0;
+    column-gap: var(--space-5);
+  }
+
+  .header-actions {
+    gap: var(--space-3);
+  }
+
+  .site-nav {
+    order: 0;
+    width: auto;
+    align-self: stretch;
+  }
+
+  .site-nav ul,
+  .site-nav li {
+    height: 100%;
+  }
+
+  .site-nav a {
+    height: 100%;
+    padding-inline: var(--space-1);
+  }
+}
+
 /* Przełącznik aktywnej wyprawy w headerze (<details>): na telefonie panel na całą szerokość headera */
 /* Na telefonie osobny rząd pod logo i akcjami (przed linkami nawigacji, które mają order: 3) */
 .exp-switch {
@@ -2843,7 +2863,8 @@ li.share-2 { color: var(--color-muted); }
   text-decoration: underline;
 }
 
-@media (min-width: 48rem) {
+/* Od komputera przełącznik w jednym rzędzie z logo i nawigacją, panel jako rozwijana lista */
+@media (min-width: 64rem) {
   .exp-switch {
     position: relative;
     order: 0;
@@ -3537,14 +3558,6 @@ li.share-2 { color: var(--color-muted); }
 .activity-card.is-leaving {
   opacity: 0;
   transform: translateX(1rem);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .activity-card,
-  .activity-card.is-busy::before {
-    transition: none;
-    animation: none;
-  }
 }
 
 /* „Zatwierdź wszystkie” nad kolejką */
