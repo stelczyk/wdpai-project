@@ -15,7 +15,7 @@ $rangeLabel = static fn (string $range): string => $range === 'stage' && $stage 
     ? $t('ranking.range_stage_number', ['number' => $stage['number']])
     : $t('ranking.range_' . $range);
 ?>
-<main class="expeditions-page ranking-page" data-ranking
+<main id="main" class="expeditions-page ranking-page" data-ranking
       data-msg-share="<?= $t('ranking.share') ?>" data-msg-position="<?= $t('stats.position') ?>"
       data-msg-lead="<?= $t('stats.lead') ?>" data-msg-behind="<?= $t('stats.behind') ?>"
       data-msg-leader-none="<?= $t('ranking.leader_none') ?>" data-msg-table-title="<?= $t('ranking.table_title') ?>"

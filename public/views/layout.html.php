@@ -18,6 +18,8 @@
     <?php endforeach; ?>
 </head>
 <body>
+<?php // Pierwszy element strony: użytkownik klawiatury przeskakuje nagłówek i nawigację jednym Enterem. ?>
+<a class="skip-link" href="#main"><?= $t('a11y.skip') ?></a>
 <?php require __DIR__ . '/partials/header.html.php'; ?>
 <?= $content ?>
 <?php require __DIR__ . '/partials/footer.html.php'; ?>

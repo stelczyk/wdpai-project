@@ -1,4 +1,4 @@
-<main class="auth">
+<main id="main" class="auth">
     <section class="auth-card" aria-labelledby="forgot-title">
         <div class="auth-body">
             <div class="auth-intro">

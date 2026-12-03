@@ -107,7 +107,12 @@ a:hover {
 
 a:focus-visible,
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+/* Pole daty: Tab wchodzi też w ikonę kalendarza (wewnątrz pola) – :focus-visible jej nie obejmuje */
+input[type="date"]:focus-within {
   outline: 3px solid var(--color-link);
   outline-offset: 3px;
 }
@@ -3735,4 +3740,34 @@ li.share-2 { color: var(--color-muted); }
   font-weight: 700;
   line-height: 1;
   color: var(--color-accent-text);
+}
+
+/* Dostępność: link „Przejdź do treści” – poza ekranem, dopóki nie dostanie fokusu z klawiatury */
+.skip-link {
+  position: absolute;
+  top: var(--space-1);
+  left: var(--space-1);
+  z-index: 100;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  color: var(--color-on-accent);
+  background-color: var(--color-accent);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus-visible {
+  transform: none;
+}
+
+/* Użytkownik prosi system o mniej ruchu – wyłączamy animacje i przejścia (JS i tak nie czeka na transitionend) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

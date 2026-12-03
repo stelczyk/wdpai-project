@@ -7,7 +7,7 @@ $e = $expedition;
 $lanes = $e['members'] === [] ? 0 : max(array_column($e['members'], 'lane')) + 1;
 $checkpointLanes = $e['route'] === [] ? 0 : max(array_column($e['route'], 'lane')) + 1;
 ?>
-<main class="expeditions-page">
+<main id="main" class="expeditions-page">
     <section class="dash-head" aria-labelledby="dash-title">
         <div class="dash-head-text">
             <p class="eyebrow">

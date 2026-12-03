@@ -9,7 +9,7 @@ $fieldError = static fn (string $key): string => htmlspecialchars($errors[$key] 
 $invalid = static fn (string $key): string => isset($errors[$key]) ? ' aria-invalid="true"' : '';
 $e = $expedition;
 ?>
-<main class="expeditions-page activity-page">
+<main id="main" class="expeditions-page activity-page">
     <section class="exp-hero" aria-labelledby="activity-title">
         <div class="exp-hero-text">
             <?php if ($e !== null): ?>
