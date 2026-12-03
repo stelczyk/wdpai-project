@@ -234,6 +234,48 @@ Testy w [`tests/`](tests/) nie potrzebują bazy ani sieci: serwisy dostają w ko
 | `RegistrationServiceTest` | reguły e-maila (pusty, zły format, limit 254 znaków) i hasła (min. 8 znaków, max 72 bajty dla bcrypt, powtórzenie) |
 | `UserAdminServiceTest` | blokada / usunięcie konta, zakaz działania na własnym koncie, 404, kapitan wyprawy (błąd FK `23503`), inne błędy bazy nie są tłumione |
 
+## Security Bingo
+
+Karta z laboratorium 12 (5 × 5 pól). Stan: **24 / 25** – pole E1 (wyłącznie HTTPS) zamyka wdrożenie.
+Do sprawdzeń z curl potrzebny jest token CSRF i ciasteczko sesji z wcześniejszego `GET /login`.
+
+| Pole | Zabezpieczenie | Stan | Dowód w kodzie | Jak sprawdzić |
+|---|---|---|---|---|
+| A1 | SQL injection – prepared statements | ✅ | wszystkie zapytania w [`src/repositories/`](src/repositories/) przez `prepare()` + parametry, zero sklejania danych z SQL | wyszukiwanie wypraw `/expeditions?q=' OR 1=1 --` → 200 i brak wyników zamiast wszystkich wypraw (tekst trafia do `ILIKE` jako parametr, nie jako SQL) |
+| B1 | Nie zdradzam, czy e-mail istnieje | ✅ | `SecurityController::authenticate` – jeden komunikat `login.invalid_credentials`; `AuthService::attempt` weryfikuje `DUMMY_HASH`, gdy konta nie ma (ten sam czas odpowiedzi) | zły e-mail i złe hasło → ten sam komunikat i kod 401; test `AuthServiceTest` |
+| C1 | Walidacja formatu e-maila na serwerze | ✅ | `RegistrationService::emailError` (`filter_var`) – wspólna dla logowania, rejestracji i resetu hasła | wysłanie `anna@` z pominięciem walidacji przeglądarki → 422 |
+| D1 | UserRepository jako singleton / DI | ✅ | wariant DI: serwisy dostają repozytoria w konstruktorze (testy podstawiają atrapy), jedno współdzielone połączenie PDO w `Database::connect` | `tests/Service/AuthServiceTest.php` |
+| E1 | Logowanie i rejestracja tylko przez HTTPS | ⏳ | lokalnie `http://localhost`; na produkcji hosting przekierowuje HTTP → HTTPS (sekcja Deploy) | po wdrożeniu: `curl -I http://…` → przekierowanie na `https://` |
+| A2 | Login / register przyjmują dane tylko przez POST | ✅ | [`public/index.php`](public/index.php): `GET /login` i `GET /register` tylko renderują, dane obsługuje `POST`; router dopasowuje metodę HTTP | `curl "localhost:8080/login?email=x&password=y"` → sam formularz |
+| B2 | CSRF w formularzu logowania | ✅ | `$csrfField` w widokach; kontrola centralnie w `public/index.php` dla każdej metody poza GET/HEAD (`hash_equals` w `Session::isValidCsrfToken`) | `POST /login` bez `_csrf` → 403 |
+| C2 | CSRF w formularzu rejestracji | ✅ | jak B2 – ten sam centralny mechanizm, także dla `fetch()` (nagłówek `X-CSRF-Token`) | `POST /register` bez `_csrf` → 403 |
+| D2 | Limit długości wejścia | ✅ | e-mail ≤ 254 znaki (RFC 5321), hasło ≤ 72 bajty (limit bcrypt), imię ≤ 50, notatka ≤ 500; `maxlength` w formularzach; zdjęcie ≤ 5 MB, `client_max_body_size 8m` w nginx | test `RegistrationServiceTest`; 255-znakowy e-mail → „Maksymalnie 254 znaków” |
+| E2 | Hasła jako hash bcrypt | ✅ | `password_hash(…, PASSWORD_DEFAULT)` w `RegistrationService` i `PasswordResetService`, `password_verify` w `AuthService` | `SELECT password_hash FROM users` → `$2y$10$…` |
+| A3 | Hasła nigdy w logach | ✅ | jedyne `error_log` przy logowaniu: `Failed login for <email> from <ip>` (`AuthService::attempt`) | `docker compose logs php` po nieudanym logowaniu |
+| B3 | Regeneracja ID sesji po logowaniu | ✅ | `Session::setUserId` → `session_regenerate_id(true)`; dodatkowo `session.use_strict_mode` | `PHPSESSID` przed i po logowaniu jest inny |
+| C3 | Cookie sesji z HttpOnly | ✅ | `Session::start` – `'httponly' => true` | nagłówek `Set-Cookie: PHPSESSID=…; HttpOnly` |
+| D3 | Cookie sesji z Secure | ✅ | `Session::start` – Secure, gdy `APP_URL` w `.env` zaczyna się od `https://` (działa też za proxy kończącym TLS) | z `APP_URL=https://…` → `Set-Cookie: …; secure` |
+| E3 | Cookie z SameSite | ✅ | `'samesite' => 'Lax'` (powód niżej) | nagłówek `Set-Cookie: …; SameSite=Lax` |
+| A4 | Limit prób logowania | ✅ | 5 porażek w 15 min dla e-maila **lub** IP → 429 + `Retry-After`, sprawdzane przed hasłem (`LoginAttemptRepository`, tabela `login_attempts`) | 6. próba – nawet z poprawnym hasłem → 429 |
+| B4 | Złożoność hasła | ✅ | `RegistrationService::validatePassword` – min. 8 znaków, powtórzenie musi się zgadzać | test `RegistrationServiceTest` |
+| C4 | Sprawdzenie istniejącego e-maila bez zdradzania go | ✅ | `RegistrationService::registerOrNotify` – zawsze ten sam komunikat „Sprawdź skrzynkę”; właściciel istniejącego konta dostaje mail z linkiem do resetu; bez automatycznego logowania | rejestracja na `jan@dystans.app` i na nowy adres → identyczna odpowiedź, różne maile w Mailpit |
+| D4 | Escapowanie w widokach (XSS) | ✅ | `htmlspecialchars` w widokach i w `$t()`; JS wstawia dane przez `textContent` (szablony `<template>`) | imię `<b>X</b>` wyświetla się jako tekst |
+| E4 | Brak stack trace na produkcji | ✅ | [`docker/php/Dockerfile`](docker/php/Dockerfile): `display_errors=Off`, `log_errors=On`, `expose_php=Off`; wyjątki łapie `public/index.php` → strona 500 bez szczegółów | `docker compose exec php php -i \| grep display_errors` |
+| A5 | Sensowne kody HTTP | ✅ | 400 (złe id, dane), 401, 403, 404, 409 (konflikt), 422 (walidacja), 429 (blokada) – `HttpException` + `DefaultController::error` (HTML lub JSON) | `/expeditions/abc` → 400, `/expeditions/999` → 404 |
+| B5 | Hasło nie trafia do widoków | ✅ | `renderLogin` / `renderRegister` przekazują tylko e-mail i imię; formularz po błędzie nie wypełnia hasła | źródło strony po błędnym logowaniu |
+| C5 | Z bazy tylko potrzebne kolumny | ✅ | jawna lista kolumn (`UserRepository::COLUMNS`), żadnego `SELECT *`; API `/api/users` bez hasha hasła | `grep -rn "SELECT \*" src` → brak wyników |
+| D5 | Poprawne wylogowanie | ✅ | `POST /logout` (CSRF) → `Session::destroy`: czyści `$_SESSION`, wygasza cookie, `session_destroy()`; `Cache-Control: no-store` | po wylogowaniu „Wstecz” → strona dla gościa |
+| E5 | Logowanie nieudanych prób (bez haseł) | ✅ | `error_log` z e-mailem i IP + wpis w `login_attempts` (podstawa blokady A4) | `docker compose logs php \| grep "Failed login"` |
+
+**Dlaczego SameSite=Lax, a nie Strict:** przy Strict przeglądarka nie dołącza ciasteczka sesji, gdy użytkownik
+wchodzi z innej strony – kliknięcie linku z maila (reset hasła, przypomnienie o treningu) otwierałoby stronę
+jak dla wylogowanego. Lax nadal blokuje wysyłanie ciasteczka w żądaniach POST z obcych stron, a przed CSRF chroni
+dodatkowo token.
+
+**Poza kartą:** bezpieczny upload zdjęć (rozmiar, prawdziwy typ MIME przez `finfo`, `getimagesize`, losowa nazwa,
+w katalogu uploadów nginx nie wykona PHP), blokowanie kont przez administratora (sesja wygasa przy następnym żądaniu),
+uprawnienia sprawdzane w kontrolerze przy każdej akcji (`requireLogin` / `requireRole` / `requireExpeditionCaptain`).
+
 ## Zasady developmentu
 
 - Branch dla każdej funkcji.
