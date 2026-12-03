@@ -31,7 +31,9 @@ final class Session
         session_set_cookie_params([
             'lifetime' => 0,
             'path' => '/',
-            'secure' => ($_SERVER['HTTPS'] ?? '') === 'on',
+            // Secure (cookie tylko po HTTPS) według adresu aplikacji z .env, a nie $_SERVER['HTTPS']:
+            // na hostingu HTTPS często kończy się na proxy i PHP widzi zwykłe HTTP – flaga by zniknęła.
+            'secure' => str_starts_with(Env::get('APP_URL'), 'https://'),
             'httponly' => true,
             'samesite' => 'Lax',
         ]);
