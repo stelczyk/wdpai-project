@@ -217,6 +217,23 @@ Błędy zawsze jako `{"error": "..."}`: `401` gość, `403` brak roli admina lub
 `PATCH` i `DELETE` wymagają nagłówka `X-CSRF-Token` (sprawdzany centralnie w `public/index.php` dla każdej metody poza GET).
 Zablokowany użytkownik nie zaloguje się, a jego otwarta sesja kończy się przy następnym żądaniu.
 
+## Testy jednostkowe
+
+```bash
+docker compose exec php composer test             # wszystkie testy (PHPUnit 11)
+docker compose exec php vendor/bin/phpunit --testdox   # czytelna lista przypadków
+```
+
+Testy w [`tests/`](tests/) nie potrzebują bazy ani sieci: serwisy dostają w konstruktorze atrapy repozytoriów
+(`createMock`), więc wynik jest powtarzalny i nie zależy od danych w PostgreSQL.
+
+| Test | Co sprawdza (przypadki poprawne i błędne) |
+|---|---|
+| `ActivityServiceTest` | przelicznik km (bieg, rower ×0,35, siłownia z minut, zaokrąglenie); walidacja formularza aktywności – poprawny trening i 11 błędnych pól (dystans, czas, data z przyszłości / sprzed startu, tętno, notatka…) |
+| `AuthServiceTest` | poprawne hasło → użytkownik i wyzerowany licznik prób; złe hasło i nieistniejący e-mail → `null` i zapis porażki; blokada 5 prób / 15 min |
+| `RegistrationServiceTest` | reguły e-maila (pusty, zły format, limit 254 znaków) i hasła (min. 8 znaków, max 72 bajty dla bcrypt, powtórzenie) |
+| `UserAdminServiceTest` | blokada / usunięcie konta, zakaz działania na własnym koncie, 404, kapitan wyprawy (błąd FK `23503`), inne błędy bazy nie są tłumione |
+
 ## Zasady developmentu
 
 - Branch dla każdej funkcji.
