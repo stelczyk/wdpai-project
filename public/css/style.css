@@ -3560,14 +3560,6 @@ li.share-2 { color: var(--color-muted); }
   transform: translateX(1rem);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .activity-card,
-  .activity-card.is-busy::before {
-    transition: none;
-    animation: none;
-  }
-}
-
 /* „Zatwierdź wszystkie” nad kolejką */
 .approve-all {
   display: flex;
