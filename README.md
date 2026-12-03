@@ -1,55 +1,115 @@
-# Nazwa projektu
+# Dystans – wirtualne wyprawy ze znajomymi
 
-Jedno zdanie: jaki problem rozwiązujemy, dla kogo i w jaki sposób.
+Znajomi trenują osobno – każdy biega, jeździ albo pływa we własnym rytmie – i trudno o wspólny cel, który
+motywuje całą grupę. **Dystans** zamienia ich treningi na kilometry jednej wspólnej trasy (np. Kraków → Monza
+z checkpointami po drodze): każdy dodany i zatwierdzony przez kapitana trening przesuwa drużynę dalej,
+a ranking pokazuje, kto ciągnie wyprawę.
 
-## Funkcje
+**Stos:** PHP 8.3 (własne MVC, bez frameworka) · PostgreSQL 17 · Nginx · JavaScript (bez bibliotek) · Docker Compose ·
+PHPMailer + Mailpit · PHPUnit 11
 
-| Obszar | Co robi |
+**Spis treści:** [Autorzy](#autorzy-i-zakres-odpowiedzialności) · [Funkcje](#opis-problemu-i-główne-funkcje) ·
+[Zrzuty ekranu](#zrzuty-ekranu) · [Architektura](#architektura) · [ERD](#diagram-erd-bazy-danych) ·
+[Routing](#routing--endpointy) · [Docker](#uruchomienie-przez-docker) · [Zmienne](#zmienne-środowiskowe) ·
+[Baza i konta demo](#import-bazy-i-dane-demonstracyjne) · [Testy](#testy) · [Responsywność](#responsywność) ·
+[WCAG](#raport-wcag) · [Security Bingo](#security-bingo) · [CRON i e-mail](#zadanie-cron-i-wysyłka-e-mail) ·
+[Deploy](#deploy)
+
+## Autorzy i zakres odpowiedzialności
+
+| Autor | Zakres |
 |---|---|
-| Strona startowa | Krótki opis funkcji |
+| _(imię i nazwisko – do uzupełnienia)_ | całość: projekt w Figmie, baza danych, backend PHP, frontend, testy, wdrożenie |
 
-## Tech stack
+## Opis problemu i główne funkcje
 
-| Warstwa | Technologie |
+**Główny proces:** kapitan zakłada wyprawę (trasa z checkpointami, przeliczniki dyscyplin, termin, limit miejsc) →
+uczestnicy dołączają 6-cyfrowym kodem → dodają treningi (opcjonalnie ze zdjęciem) → kapitan zatwierdza albo odrzuca →
+zatwierdzone kilometry przesuwają drużynę po trasie, aktualizują ranking i szacowaną datę dotarcia do mety.
+
+| Rola | Co może |
 |---|---|
-| Backend | PHP 8.3 |
-| Baza danych | PostgreSQL 17 |
-| Serwer HTTP | Nginx |
-| Konteneryzacja | Docker Compose |
+| **Gość** | strona startowa, rejestracja (bez zdradzania, czy e-mail jest zajęty), logowanie, reset hasła mailem |
+| **Uczestnik** (`USER`) | lista swoich wypraw z filtrami i wyszukiwarką, dołączenie kodem, dashboard wyprawy (pasek trasy, pozycje drużyny, statystyki, feed aktywności), dodanie treningu z podglądem przeliczenia na żywo i zdjęciem, ranking z zakresem czasu, przełącznik wyprawy w nagłówku |
+| **Kapitan** (`CAPTAIN`) | wszystko jak uczestnik + tworzenie wypraw, panel kapitana: kolejka treningów do zatwierdzenia / odrzucenia (bez przeładowania), „zatwierdź wszystkie” w jednej transakcji, wpływ kolejki na postęp, historia decyzji |
+| **Administrator** (`ADMIN`) | wgląd w każdą wyprawę i panel kapitana, panel użytkowników: blokowanie i usuwanie kont przez API JSON |
 
-## Szybki start
+**Dodatkowo:** język polski i angielski (także komunikaty walidacji i maile), jasny i ciemny motyw bez mignięcia
+przy ładowaniu, mail powitalny i reset hasła (PHPMailer), codzienne przypomnienie dla nieaktywnych (CRON),
+blokada logowania po serii błędnych haseł, dostępność WCAG AA.
 
-```bash
-git clone https://github.com/LOGIN/REPOZYTORIUM.git
-cd REPOZYTORIUM
-docker compose up --build -d
+## Zrzuty ekranu
+
+Dane demonstracyjne z [`dystans.sql`](dystans.sql), ciemny motyw.
+
+**Telefon (390 px)**
+
+| Logowanie | Moje wyprawy | Dashboard wyprawy | Dodaj aktywność | Ranking |
+|---|---|---|---|---|
+| ![Logowanie – telefon](screenshots/mobile-login.png) | ![Moje wyprawy – telefon](screenshots/mobile-expeditions.png) | ![Dashboard – telefon](screenshots/mobile-dashboard.png) | ![Dodaj aktywność – telefon](screenshots/mobile-activity.png) | ![Ranking – telefon](screenshots/mobile-ranking.png) |
+
+**Komputer (1440 px)**
+
+| | |
+|---|---|
+| ![Logowanie – komputer](screenshots/desktop-login.png) Logowanie | ![Moje wyprawy – komputer](screenshots/desktop-expeditions.png) Moje wyprawy |
+| ![Dashboard – komputer](screenshots/desktop-dashboard.png) Dashboard wyprawy | ![Dodaj aktywność – komputer](screenshots/desktop-activity.png) Dodaj aktywność |
+| ![Ranking – komputer](screenshots/desktop-ranking.png) Ranking | ![Panel kapitana – komputer](screenshots/desktop-captain.png) Panel kapitana |
+| ![Panel administratora – komputer](screenshots/desktop-admin.png) Panel administratora | |
+
+## Architektura
+
+Własne MVC bez frameworka. Każde żądanie przechodzi przez jeden punkt wejścia, a zależności idą tylko w dół:
+kontroler zna serwisy, serwis zna repozytoria, SQL jest wyłącznie w repozytoriach.
+
+```mermaid
+flowchart TD
+    B["Przeglądarka<br/>HTML + CSS + JS: fetch, walidacja, motyw"] -->|"HTTP"| N["Nginx<br/>pliki statyczne, uploady bez PHP"]
+    N -->|"FastCGI"| I["public/index.php<br/>sesja, język, CSRF, obsługa błędów"]
+    I --> R["App\Routing<br/>metoda HTTP + wzorzec adresu, walidacja id → 400 / 404"]
+    R --> C["Kontrolery src/controllers<br/>dostęp: requireLogin / requireRole / requireExpeditionCaptain"]
+    C --> S["Serwisy src/services<br/>logika: walidacja, przeliczenia, ranking, maile"]
+    S --> P["Repozytoria src/repositories<br/>SQL – tylko prepared statements"]
+    P --> D[("PostgreSQL<br/>tabele, widok expedition_progress, transakcje")]
+    C --> V["Widoki public/views<br/>htmlspecialchars, tłumaczenia $t"]
+    C -->|"JSON dla fetch"| B
+    S --> M["App\Mailer – PHPMailer → SMTP / Mailpit"]
+    CR["Kontener cron<br/>bin/send-reminders.php"] --> S
 ```
 
-Aplikacja: http://localhost:8080
+**Przykład przepływu – dodanie treningu** (`POST /activities`):
+1. `public/index.php` startuje sesję, ustawia język i sprawdza token CSRF (bez niego 403).
+2. `Routing` dopasowuje metodę i adres → `ActivityController::store`.
+3. Kontroler: `requireLogin()` (401 dla gościa), `ActivityService::choose()` sprawdza, czy wyprawa jest trwająca i
+   użytkownik do niej należy.
+4. `ActivityService::validate()` sprawdza pola i liczy km trasy (dystans × przelicznik albo minuty dla siłowni),
+   `PhotoUploadService` sprawdza zdjęcie (rozmiar, prawdziwy typ MIME, losowa nazwa).
+5. Błędy → 422 i ten sam formularz z komunikatami. Poprawne dane → `ActivityRepository::insert()` (prepared statement),
+   status `PENDING` z bazy.
+6. Przekierowanie 303 na dashboard wyprawy (wzorzec POST → redirect → GET).
 
-## Struktura projektu
+**Struktura katalogów:**
 
-Krótki opis najważniejszych katalogów.
-
-## Baza danych
-
-Schemat: [`docker/db/01-schema.sql`](docker/db/01-schema.sql), dane demo: [`docker/db/02-seed.sql`](docker/db/02-seed.sql).
-Oba pliki ładują się automatycznie przy pierwszym starcie kontenera `db`; żeby wgrać je od nowa:
-`docker compose down -v && docker compose up -d` (usuwa dane w bazie).
-
-**Eksport do jednego pliku:** [`dystans.sql`](dystans.sql) – schemat, widok i dane demo (fikcyjne osoby,
-hasła tylko jako hash bcrypt, bez sekretów) w jednej transakcji. Import do pustej bazy:
-
-```bash
-psql -v ON_ERROR_STOP=1 -U <użytkownik> -d <pusta_baza> -f dystans.sql
-# albo w kontenerze projektu:
-docker compose cp dystans.sql db:/tmp/dystans.sql
-docker compose exec db sh -c 'createdb -U "$POSTGRES_USER" dystans_demo && psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d dystans_demo -f /tmp/dystans.sql'
+```
+public/            jedyny katalog widoczny z sieci
+  index.php        punkt wejścia + rejestr tras
+  views/           widoki *.html.php, wspólne części w views/partials (nagłówek, stopka, karty)
+  css/ js/ img/    style, skrypty (fetch, walidacja, motyw), ikony z Figmy
+  uploads/         zdjęcia treningów (nginx nie wykonuje tu PHP)
+src/               kod PHP (PSR-4, namespace App\…)
+  controllers/     HTTP: dostęp, wejście, odpowiedź HTML lub JSON
+  services/        logika biznesowa
+  repositories/    SQL
+  models/          encja User
+  Routing.php Database.php Session.php Translator.php Mailer.php Env.php
+lang/              katalogi tłumaczeń pl.php / en.php
+bin/               skrypty CLI: przypomnienia (cron), eksport bazy
+docker/            Dockerfile-e, nginx, cron, skrypty SQL bazy (docker/db)
+tests/             testy jednostkowe PHPUnit
+dystans.sql        eksport bazy do jednego pliku
 ```
 
-Plik składa skrypt `sh bin/export-sql.sh` ze skryptów `docker/db/*.sql` (uruchom go po każdej zmianie schematu).
-To nie jest `pg_dump`: zrzut zawierałby dane z lokalnych testów i zamroziłby daty, a seed liczy je od `CURRENT_DATE`,
-żeby wyprawa „w trakcie” była w trakcie w dniu importu.
+## Diagram ERD bazy danych
 
 ```mermaid
 erDiagram
@@ -66,6 +126,7 @@ erDiagram
     users |o--o{ audit_log : "decyduje"
     users ||--o{ reminder_log : "dostaje przypomnienia"
     expeditions ||--o{ reminder_log : "dotyczy"
+    users ||--o{ password_resets : "resetuje hasło"
 
     users {
         int id PK
@@ -147,6 +208,15 @@ erDiagram
         timestamptz created_at
     }
 
+    password_resets {
+        int id PK
+        int user_id FK "ON DELETE CASCADE"
+        char token_hash UK "SHA-256 tokenu, nie sam token"
+        timestamptz expires_at
+        timestamptz used_at "token jednorazowy"
+        timestamptz created_at
+    }
+
     login_attempts {
         int id PK
         varchar email "bez FK – liczą się też nieistniejące konta"
@@ -158,6 +228,9 @@ erDiagram
 Kolejne migracje (`03`–`07` w `docker/db/`) nowa baza ładuje sama; na istniejącej uruchom brakujące ręcznie, np.
 `docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /docker-entrypoint-initdb.d/07-user-blocking.sql'`.
 
+**Widok `expedition_progress`** (migracja `04`) liczy dla każdej wyprawy zatwierdzone i wszystkie kilometry –
+korzystają z niego dashboard, panel kapitana i cron, zamiast powtarzać tę samą agregację w kilku zapytaniach.
+
 **Najważniejsze decyzje:**
 - `activities` ma złożone klucze obce do `expedition_members` i `expedition_disciplines` – baza sama pilnuje,
   że aktywność dodaje członek wyprawy i tylko w dyscyplinie włączonej w tej wyprawie.
@@ -165,42 +238,39 @@ Kolejne migracje (`03`–`07` w `docker/db/`) nowa baza ładuje sama; na istniej
 - Status wyprawy i długość trasy nie są kolumnami – wynikają z dat i ostatniego checkpointu.
 - `audit_log` używa `SET NULL`, żeby historia decyzji kapitana przetrwała usunięcie aktywności lub konta.
 
-## Zadania cykliczne (CRON) i maile
+## Routing / endpointy
 
-**Przypomnienie dla nieaktywnych** – [`bin/send-reminders.php`](bin/send-reminders.php):
-mail do uczestników trwających wypraw, którzy od 48 h nie dodali treningu (odrzucony się nie liczy),
-z postępem drużyny i linkiem do formularza. Nie dostaje go ktoś, kto dołączył do wyprawy w ostatnich 48 h
-ani kto w tym czasie dostał już przypomnienie o tej wyprawie.
+Trasy są zarejestrowane w [`public/index.php`](public/index.php). Router rozpoznaje metodę HTTP, trasy statyczne,
+parametry w ścieżce (`{id}` – tylko dodatnia liczba całkowita, inaczej 400) i parametry zapytania. Nieznany adres → 404.
+Każda metoda poza GET wymaga tokenu CSRF (pole `_csrf` albo nagłówek `X-CSRF-Token`).
 
-| | |
-|---|---|
-| Harmonogram | codziennie o 18:00 (czas kontenera, UTC) – [`docker/cron/crontab`](docker/cron/crontab), serwis `cron` w `docker-compose.yaml` (busybox `crond`) |
-| Polecenie | `php /app/bin/send-reminders.php` (tylko z CLI, plik leży poza `public/`) |
-| Wynik | podsumowanie dopisywane do `/var/log/reminders.log` w kontenerze `cron`; każda wysyłka w tabeli `reminder_log` (`SENT` / `FAILED` + treść błędu) |
-| Kod wyjścia | `0` – OK, `1` – błąd (np. baza niedostępna), `2` – część maili się nie wysłała |
-| Poczta | `App\Mailer` (PHPMailer, SMTP z `.env`: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`); lokalnie Mailpit |
+| Metoda | Adres | Dostęp | Odpowiedź |
+|---|---|---|---|
+| GET | `/` | każdy | strona startowa |
+| GET, POST | `/login` | gość | formularz / logowanie (422 walidacja, 401 złe dane, 429 blokada, 403 konto zablokowane) |
+| POST | `/logout` | zalogowany | wylogowanie, 303 → `/login` |
+| GET, POST | `/register` | gość | formularz / rejestracja, 303 → `/login?registered=1` |
+| GET, POST | `/forgot-password` | gość | formularz / mail z linkiem resetu |
+| GET, POST | `/reset-password?token=…` | gość z ważnym tokenem | ustawienie nowego hasła |
+| GET | `/expeditions?q=&status=&sort=` | zalogowany | lista wypraw z wyszukiwarką, filtrem statusu i sortowaniem |
+| POST | `/expeditions/join` | zalogowany | JSON – dołączenie kodem (fetch) |
+| GET, POST | `/expeditions/new`, `/expeditions` | kapitan, admin | kreator wyprawy / zapis |
+| GET | `/expeditions/{id}` | członek wyprawy, admin | dashboard wyprawy |
+| GET | `/expeditions/{id}/ranking?range=all\|stage\|week\|month` | członek wyprawy, admin | HTML albo JSON (ten sam adres z `Accept: application/json`) |
+| GET | `/activities/new?expedition={id}` | zalogowany | formularz treningu |
+| POST | `/activities` | członek trwającej wyprawy | zapis treningu ze zdjęciem (multipart), 303 → dashboard |
+| GET | `/captain/{id}?status=pending\|approved\|rejected` | kapitan tej wyprawy, admin | panel kapitana |
+| POST | `/captain/{id}/activities/{activityId}` | kapitan tej wyprawy, admin | decyzja `approve` / `reject` – JSON (fetch) albo 303 |
+| POST | `/captain/{id}/activities/approve-all` | kapitan tej wyprawy, admin | zatwierdzenie całej kolejki – JSON albo 303 |
+| GET | `/admin/users` | admin | panel użytkowników |
+| GET | `/api/users` | admin | JSON – lista kont |
+| PATCH | `/api/users/{id}/block` | admin | JSON – blokada / odblokowanie |
+| DELETE | `/api/users/{id}` | admin | 204 – usunięcie konta |
 
-**Bezpieczne ponowienie:**
-- ponowne uruchomienie pomija osoby z wpisem `SENT` z ostatnich 48 h – nikt nie dostanie maila dwa razy;
-- wpisy `FAILED` (np. serwer SMTP niedostępny) są ponawiane przy kolejnym uruchomieniu;
-- dwa uruchomienia naraz blokuje `pg_try_advisory_lock` – drugie kończy się komunikatem „another run is in progress”;
-- błąd wysyłki do jednej osoby jest zapisywany, a skrypt idzie dalej do kolejnych.
+Brak uprawnień kończy się po stronie serwera kodem **401** (gość) albo **403** (zła rola, cudza wyprawa) –
+ukryty przycisk w HTML nie jest zabezpieczeniem. Żądania `fetch()` dostają błędy jako JSON `{"error": "…"}`.
 
-**Jak przetestować:**
-
-```bash
-# tabela reminder_log na istniejącej bazie (nowa baza ładuje ją sama)
-docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /docker-entrypoint-initdb.d/05-reminders.sql'
-
-docker compose exec php php bin/send-reminders.php --dry-run   # kto dostałby przypomnienie, bez wysyłki
-docker compose exec php php bin/send-reminders.php             # wysyłka – maile w Mailpit: http://localhost:8025
-docker compose exec php php bin/send-reminders.php             # drugi raz: „sent 0” (bez duplikatów)
-
-docker compose exec -e SMTP_PORT=1 php php bin/send-reminders.php   # symulacja awarii SMTP → wpisy FAILED, kod 2
-docker compose exec cron sh -c 'cat /etc/crontabs/root; tail /var/log/reminders.log'   # harmonogram i log crona
-```
-
-## Panel administratora i API użytkowników
+### API użytkowników (panel administratora)
 
 Strona `/admin/users` (tylko rola `ADMIN`, link w nagłówku) to szkielet – [`public/js/users.js`](public/js/users.js)
 pobiera listę przez `fetch()`, buduje wiersze z `<template>` przez `textContent` i blokuje / usuwa konta bez przeładowania.
@@ -217,7 +287,78 @@ Błędy zawsze jako `{"error": "..."}`: `401` gość, `403` brak roli admina lub
 `PATCH` i `DELETE` wymagają nagłówka `X-CSRF-Token` (sprawdzany centralnie w `public/index.php` dla każdej metody poza GET).
 Zablokowany użytkownik nie zaloguje się, a jego otwarta sesja kończy się przy następnym żądaniu.
 
-## Testy jednostkowe
+## Uruchomienie przez Docker
+
+Wymagania: Docker z Docker Compose v2, Git. Nic więcej nie trzeba instalować lokalnie.
+
+```bash
+git clone https://github.com/stelczyk/wdpai-project.git
+cd wdpai-project
+cp .env.example .env                          # na potrzeby demo wartości domyślne wystarczą
+docker compose up --build -d
+docker compose exec php composer install      # biblioteki PHP (vendor/ nie jest w repozytorium)
+```
+
+Pierwszy start bazy sam tworzy schemat i ładuje dane demo (skrypty `docker/db/*.sql`). Aplikacja: **http://localhost:8080**.
+
+| Usługa | Rola | Adres z komputera |
+|---|---|---|
+| `server` | Nginx – pliki statyczne, przekazanie PHP do php-fpm | http://localhost:8080 |
+| `php` | PHP 8.3 FPM z aplikacją (`display_errors` wyłączone, błędy do logu) | – |
+| `db` | PostgreSQL 17, dane w wolumenie `pg-data` | `localhost:5433` (z kontenerów: `db:5432`) |
+| `cron` | ten sam obraz PHP + `crond`, codzienne przypomnienia | – |
+| `mailpit` | przechwytuje wysyłane maile | http://localhost:8025 |
+| `pgadmin` | podgląd bazy | http://localhost:5050 |
+
+Kontenery komunikują się po nazwach usług w sieci `app-network` (`db`, `mailpit`, `php`). Logi: `docker compose logs php`.
+Od nowa z czystą bazą: `docker compose down -v && docker compose up -d`.
+
+## Zmienne środowiskowe
+
+Wszystkie w pliku `.env` (nie trafia do repozytorium), wzór z nazwami w [`.env.example`](.env.example).
+
+| Zmienna | Do czego | Na produkcji |
+|---|---|---|
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | baza – kontener `db` i połączenie aplikacji | silne, losowe hasło |
+| `DB_HOST`, `DB_PORT` | adres bazy widziany z kontenera PHP | adres serwera bazy |
+| `PGADMIN_DEFAULT_EMAIL`, `PGADMIN_DEFAULT_PASSWORD` | logowanie do pgAdmina | nie wystawiać pgAdmina publicznie |
+| `APP_URL` | linki w mailach; `https://` włącza flagę Secure ciasteczka sesji | publiczny adres `https://…` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | serwer poczty (lokalnie Mailpit bez logowania) | dane prawdziwego SMTP (STARTTLS) |
+| `MAIL_FROM`, `MAIL_FROM_NAME` | nadawca maili | adres w domenie aplikacji |
+
+## Import bazy i dane demonstracyjne
+
+Schemat: [`docker/db/01-schema.sql`](docker/db/01-schema.sql), dane demo: [`docker/db/02-seed.sql`](docker/db/02-seed.sql).
+Oba pliki ładują się automatycznie przy pierwszym starcie kontenera `db`; żeby wgrać je od nowa:
+`docker compose down -v && docker compose up -d` (usuwa dane w bazie).
+
+**Eksport do jednego pliku:** [`dystans.sql`](dystans.sql) – schemat, widok i dane demo (fikcyjne osoby,
+hasła tylko jako hash bcrypt, bez sekretów) w jednej transakcji. Import do pustej bazy:
+
+```bash
+psql -v ON_ERROR_STOP=1 -U <użytkownik> -d <pusta_baza> -f dystans.sql
+# albo w kontenerze projektu:
+docker compose cp dystans.sql db:/tmp/dystans.sql
+docker compose exec db sh -c 'createdb -U "$POSTGRES_USER" dystans_demo && psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d dystans_demo -f /tmp/dystans.sql'
+```
+
+Plik składa skrypt `sh bin/export-sql.sh` ze skryptów `docker/db/*.sql` (uruchom go po każdej zmianie schematu).
+To nie jest `pg_dump`: zrzut zawierałby dane z lokalnych testów i zamroziłby daty, a seed liczy je od `CURRENT_DATE`,
+żeby wyprawa „w trakcie” była w trakcie w dniu importu.
+
+**Konta demonstracyjne** – wszystkie z hasłem **`Demo123!`** (fikcyjne osoby):
+
+| E-mail | Rola | Co pokazać |
+|---|---|---|
+| `admin@dystans.app` | administrator | panel użytkowników (blokada, usunięcie), wgląd w każdą wyprawę |
+| `kapitan@dystans.app` | kapitan | prowadzi wszystkie 3 wyprawy; panel kapitana „Kraków → Monza” – 4 treningi czekają na decyzję; kreator nowej wyprawy |
+| `jan@dystans.app` | uczestnik | 3 wyprawy: trwająca, planowana, ukończona; dashboard, dodanie treningu, ranking |
+| `anna@dystans.app`, `piotr@dystans.app` | uczestnicy | inne pozycje w rankingu i na pasku trasy |
+| `kasia@dystans.app` | uczestniczka | dołączenie kodem `730215` do planowanej wyprawy „Gdańsk → Kopenhaga” |
+
+Daty w danych demo liczone są od dnia importu – wyprawa „w trakcie” zawsze jest w trakcie.
+
+## Testy
 
 ```bash
 docker compose exec php composer test             # wszystkie testy (PHPUnit 11)
@@ -333,12 +474,47 @@ dodatkowo token.
 w katalogu uploadów nginx nie wykona PHP), blokowanie kont przez administratora (sesja wygasa przy następnym żądaniu),
 uprawnienia sprawdzane w kontrolerze przy każdej akcji (`requireLogin` / `requireRole` / `requireExpeditionCaptain`).
 
-## Zasady developmentu
+## Zadanie CRON i wysyłka e-mail
+
+**Przypomnienie dla nieaktywnych** – [`bin/send-reminders.php`](bin/send-reminders.php):
+mail do uczestników trwających wypraw, którzy od 48 h nie dodali treningu (odrzucony się nie liczy),
+z postępem drużyny i linkiem do formularza. Nie dostaje go ktoś, kto dołączył do wyprawy w ostatnich 48 h
+ani kto w tym czasie dostał już przypomnienie o tej wyprawie.
+
+| | |
+|---|---|
+| Harmonogram | codziennie o 18:00 (czas kontenera, UTC) – [`docker/cron/crontab`](docker/cron/crontab), serwis `cron` w `docker-compose.yaml` (busybox `crond`) |
+| Polecenie | `php /app/bin/send-reminders.php` (tylko z CLI, plik leży poza `public/`) |
+| Wynik | podsumowanie dopisywane do `/var/log/reminders.log` w kontenerze `cron`; każda wysyłka w tabeli `reminder_log` (`SENT` / `FAILED` + treść błędu) |
+| Kod wyjścia | `0` – OK, `1` – błąd (np. baza niedostępna), `2` – część maili się nie wysłała |
+| Poczta | `App\Mailer` (PHPMailer, SMTP z `.env`: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`); lokalnie Mailpit |
+
+**Bezpieczne ponowienie:**
+- ponowne uruchomienie pomija osoby z wpisem `SENT` z ostatnich 48 h – nikt nie dostanie maila dwa razy;
+- wpisy `FAILED` (np. serwer SMTP niedostępny) są ponawiane przy kolejnym uruchomieniu;
+- dwa uruchomienia naraz blokuje `pg_try_advisory_lock` – drugie kończy się komunikatem „another run is in progress”;
+- błąd wysyłki do jednej osoby jest zapisywany, a skrypt idzie dalej do kolejnych.
+
+**Jak przetestować:**
+
+```bash
+# tabela reminder_log na istniejącej bazie (nowa baza ładuje ją sama)
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /docker-entrypoint-initdb.d/05-reminders.sql'
+
+docker compose exec php php bin/send-reminders.php --dry-run   # kto dostałby przypomnienie, bez wysyłki
+docker compose exec php php bin/send-reminders.php             # wysyłka – maile w Mailpit: http://localhost:8025
+docker compose exec php php bin/send-reminders.php             # drugi raz: „sent 0” (bez duplikatów)
+
+docker compose exec -e SMTP_PORT=1 php php bin/send-reminders.php   # symulacja awarii SMTP → wpisy FAILED, kod 2
+docker compose exec cron sh -c 'cat /etc/crontabs/root; tail /var/log/reminders.log'   # harmonogram i log crona
+```
+
+## Deploy
+
+_Uzupełniane w zadaniu 807: publiczny adres, hosting, produkcyjne zmienne środowiskowe, baza i uploady._
+
+## Zasady pracy
 
 - Branch dla każdej funkcji.
 - Małe, logiczne commity.
 - Sekrety wyłącznie w .env.
-
-## Autorzy
-
-- Imię i nazwisko — zakres odpowiedzialności
