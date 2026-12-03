@@ -81,7 +81,8 @@ $decisionUrl = '/captain/' . $e['id'] . '/activities/';
                     <?= $csrfField ?>
                     <p class="activity-decision-message" role="status" data-approve-all-message></p>
                     <button class="exp-button exp-button--primary" type="submit">
-                        <?= $t('captain.approve_all') ?> (<span data-count="pending"><?= $q['counts']['pending']['count'] ?></span>)
+                        <?php // Jeden <span>: inaczej gap przycisku (inline-flex) rozsuwa „(”, licznik i „)”. ?>
+                        <span><?= $t('captain.approve_all') ?> (<span data-count="pending"><?= $q['counts']['pending']['count'] ?></span>)</span>
                     </button>
                 </form>
             <?php endif; ?>
