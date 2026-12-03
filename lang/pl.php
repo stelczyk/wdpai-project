@@ -10,6 +10,7 @@ return [
     'footer.privacy' => 'Polityka prywatności',
     'footer.support' => 'Wsparcie techniczne',
     'nav.label' => 'Menu główne',
+    'a11y.skip' => 'Przejdź do treści',
     'nav.expeditions' => 'Wyprawy',
     'nav.add_activity' => 'Dodaj aktywność',
     'nav.admin_users' => 'Użytkownicy',

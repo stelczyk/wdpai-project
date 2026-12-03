@@ -1,4 +1,4 @@
-<main class="error-page">
+<main id="main" class="error-page">
     <p class="error-code"><?= (int) $statusCode ?></p>
     <h1><?= htmlspecialchars($pageTitle) ?></h1>
     <p><?= htmlspecialchars($message) ?></p>

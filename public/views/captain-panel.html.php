@@ -14,7 +14,7 @@ $passes = $impact['nextLeftKm'] !== null && $impact['nextLeftKm'] <= 0;
 // Karty w panelu dostają przyciski decyzji (partial activity-card sprawdza tę zmienną).
 $decisionUrl = '/captain/' . $e['id'] . '/activities/';
 ?>
-<main class="expeditions-page captain-page" data-captain data-tab="<?= $q['tab'] ?>"
+<main id="main" class="expeditions-page captain-page" data-captain data-tab="<?= $q['tab'] ?>"
       data-msg-pending-km="<?= $t('captain.kpi_pending_km') ?>" data-msg-approved-count="<?= $t('captain.kpi_approved_count') ?>"
       data-msg-now="<?= $t('preview.now') ?>" data-msg-in-queue="<?= $t('captain.impact_pending') ?>"
       data-msg-next="<?= $t('captain.impact_next') ?>" data-msg-passes="<?= $t('captain.impact_passes') ?>"

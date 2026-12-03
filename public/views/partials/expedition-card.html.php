@@ -58,7 +58,7 @@ $stage = $expedition['stage'];
 
     <div class="exp-card-actions exp-card-actions--end">
         <a class="exp-button exp-button--<?= $expedition['isCaptain'] ? 'primary' : 'secondary' ?>" href="/expeditions/<?= $expedition['id'] ?>">
-            <?= $t('expeditions.open') ?>
+            <?= $t('expeditions.open') ?><span class="visually-hidden">: <?= htmlspecialchars($expedition['name']) ?></span>
             <img src="/img/expeditions/<?= $expedition['isCaptain'] ? 'arrow-dark' : 'arrow-light' ?>.svg" alt="" width="16" height="16">
         </a>
     </div>

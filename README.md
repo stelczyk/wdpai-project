@@ -234,6 +234,47 @@ Testy w [`tests/`](tests/) nie potrzebują bazy ani sieci: serwisy dostają w ko
 | `RegistrationServiceTest` | reguły e-maila (pusty, zły format, limit 254 znaków) i hasła (min. 8 znaków, max 72 bajty dla bcrypt, powtórzenie) |
 | `UserAdminServiceTest` | blokada / usunięcie konta, zakaz działania na własnym koncie, 404, kapitan wyprawy (błąd FK `23503`), inne błędy bazy nie są tłumione |
 
+## Raport WCAG
+
+**Data:** 3 grudnia 2026 · **Narzędzie:** Lighthouse 13.7 (kategoria Accessibility, silnik axe-core) w Microsoft Edge 158 ·
+**Zakres:** 11 ekranów × 4 warianty (telefon / komputer × jasny / ciemny motyw), ekrany po zalogowaniu na kontach
+uczestnika, kapitana i administratora.
+
+| Ekran | Przed: jasny | Przed: ciemny | Po (każdy z 4 wariantów) |
+|---|---|---|---|
+| Logowanie, rejestracja, reset hasła | 96 | 100 | **100** |
+| Strona główna | 95 | 100 | **100** |
+| Moje wyprawy | 97 | 97 | **100** |
+| Dashboard wyprawy, ranking, dodaj aktywność, panel kapitana, nowa wyprawa | 96 | 100 | **100** |
+| Panel administratora | 96 | 96 | **100** |
+
+Pełne raporty: [przed](wcag/lighthouse-expeditions-before.html) · [po](wcag/lighthouse-expeditions-after.html) (ekran „Moje wyprawy”, telefon, jasny motyw).
+
+| Przed | Po |
+|---|---|
+| ![Lighthouse przed poprawkami: 97](wcag/lighthouse-expeditions-before.png) | ![Lighthouse po poprawkach: 100](wcag/lighthouse-expeditions-after.png) |
+
+**Naprawione problemy:**
+
+| Problem (kryterium WCAG) | Poprawka |
+|---|---|
+| Pomarańczowy akcent `#ff5a1f` jako kolor tekstu na jasnym tle – kontrast 2,5–3,1 (1.4.3) – logo, odznaka „Aktywny”, legenda wkładu, tag checkpointu, numer błędu i kroki na stronie głównej | osobny token `--color-accent-text`: `#b93d0e` w jasnym motywie (≥ 4,55), `#ff7a4a` w ciemnym (≥ 4,8); tło przycisków bez zmian |
+| Kod wyprawy w kolorze placeholdera – kontrast 1,83 w ciemnym, 3,87 w jasnym (1.4.3) | kolor `--color-muted` (≥ 9) |
+| Brak sposobu na pominięcie nagłówka z klawiatury (2.4.1) | link „Przejdź do treści” jako pierwszy element strony, widoczny po fokusie |
+| Brak widocznego fokusu na `select`, `textarea`, `summary` i ikonie kalendarza w polu daty (2.4.7) | wspólny obrys 3 px dla wszystkich kontrolek, pole daty przez `:focus-within` |
+| Kilka linków „Otwórz wyprawę” o tej samej treści (2.4.4) | ukryta wizualnie nazwa wyprawy w linku: „Otwórz wyprawę: Kraków → Monza” |
+| Animacje mimo systemowego ustawienia „ogranicz ruch” (2.3.3) | `@media (prefers-reduced-motion: reduce)` wyłącza animacje i przejścia |
+
+**Kontrole ręczne** (automatyczny test wykrywa tylko część problemów):
+- **Klawiatura** – prawdziwe naciśnięcia Tab / Enter / strzałek w Edge na ekranach: logowanie, Moje wyprawy, dashboard,
+  dodaj aktywność, ranking, panel kapitana. Logowanie samą klawiaturą działa, kolejność fokusu zgodna z układem,
+  brak pułapek fokusu, każdy element ma widoczny fokus, dyscyplinę wybiera się strzałkami (grupa radio).
+- **Treści dla czytników ekranu** – zdjęcia aktywności mają opis („Zdjęcie z treningu: …”), ikony dekoracyjne
+  `alt=""`, przyciski z samą ikoną `aria-label`, komunikaty
+  po akcjach fetch w regionach `role="status"` / `aria-live`, formularze z `<label>` i `aria-describedby` dla błędów.
+- **Strona 404** – Lighthouse nie audytuje odpowiedzi z kodem 404; sprawdzona ręcznie (ten sam layout, nagłówek,
+  link powrotu, kontrast po poprawce).
+
 ## Security Bingo
 
 Karta z laboratorium 12 (5 × 5 pól). Stan: **24 / 25** – pole E1 (wyłącznie HTTPS) zamyka wdrożenie.

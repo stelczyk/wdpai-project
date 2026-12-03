@@ -3,7 +3,7 @@
 $fieldError = static fn (string $key): string => htmlspecialchars($errors[$key] ?? '');
 $lastIndex = count($form['checkpoints']) - 1;
 ?>
-<main class="expeditions-page">
+<main id="main" class="expeditions-page">
     <section class="exp-hero" aria-labelledby="create-title">
         <div class="exp-hero-text">
             <p class="eyebrow">

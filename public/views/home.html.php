@@ -3,7 +3,7 @@
 // ($currentUser wstrzykuje AppController::render).
 $steps = ['join', 'log', 'ride'];
 ?>
-<main class="expeditions-page home-page">
+<main id="main" class="expeditions-page home-page">
     <section class="exp-hero" aria-labelledby="home-title">
         <div class="exp-hero-text">
             <p class="eyebrow">

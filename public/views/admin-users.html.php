@@ -6,7 +6,7 @@ use App\Session;
 
 $roles = ['USER', 'CAPTAIN', 'ADMIN'];
 ?>
-<main class="expeditions-page admin-page" data-users-panel data-endpoint="/api/users"
+<main id="main" class="expeditions-page admin-page" data-users-panel data-endpoint="/api/users"
       data-csrf-token="<?= htmlspecialchars(Session::csrfToken()) ?>" data-admin-id="<?= (int) $adminId ?>"
       data-msg-loading="<?= $t('admin.loading') ?>" data-msg-count="<?= $t('admin.count') ?>"
       data-msg-empty="<?= $t('admin.empty') ?>" data-msg-network="<?= $t('admin.error_network') ?>"

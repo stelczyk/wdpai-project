@@ -22,7 +22,7 @@ $filterUrl = static function (array $changes) use ($filters): string {
 $hasExpeditions = $stats['totalCount'] > 0;
 $nothingVisible = $inProgress === [] && $planned === [] && $completed === [];
 ?>
-<main class="expeditions-page">
+<main id="main" class="expeditions-page">
     <section class="exp-hero" aria-labelledby="exp-title">
         <div class="exp-hero-text">
             <p class="eyebrow">
