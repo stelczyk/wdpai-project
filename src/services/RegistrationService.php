@@ -14,7 +14,8 @@ use PDOException;
 final class RegistrationService
 {
     private const NAME_MAX_LENGTH = 50;      // = VARCHAR(50) w tabeli users
-    private const EMAIL_MAX_LENGTH = 255;    // = VARCHAR(255) w tabeli users
+    // RFC 5321: adres ma najwyżej 254 znaki – tyle przepuszcza też filter_var() (mieści się w VARCHAR(255)).
+    private const EMAIL_MAX_LENGTH = 254;
     private const PASSWORD_MIN_LENGTH = 8;
     // bcrypt (PASSWORD_DEFAULT) bierze pod uwagę tylko pierwsze 72 bajty – dłuższe hasło byłoby złudzeniem.
     public const PASSWORD_MAX_BYTES = 72;

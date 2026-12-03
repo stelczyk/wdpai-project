@@ -6,8 +6,11 @@ namespace App\Repository;
 
 use App\Database;
 
-/** Nieudane logowania – podstawa blokady po serii błędnych haseł. */
-final class LoginAttemptRepository
+/**
+ * Nieudane logowania – podstawa blokady po serii błędnych haseł.
+ * Bez final: testy jednostkowe (tests/) podstawiają atrapę zamiast prawdziwej bazy.
+ */
+class LoginAttemptRepository
 {
     /**
      * Ile minut zostało do końca blokady (0 = brak). Blokada trwa, dopóki w oknie $windowMinutes
