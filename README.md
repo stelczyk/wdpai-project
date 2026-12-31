@@ -19,7 +19,7 @@ PHPMailer + Mailpit · PHPUnit 11
 
 | Autor | Zakres |
 |---|---|
-| _(imię i nazwisko – do uzupełnienia)_ | całość: projekt w Figmie, baza danych, backend PHP, frontend, testy, wdrożenie |
+| _(imię i nazwisko – do uzupełnienia)_ | całość: projekt w Figmie, baza danych, backend PHP, frontend, testy, dokumentacja |
 
 ## Opis problemu i główne funkcje
 
@@ -434,7 +434,8 @@ Pełne raporty: [przed](wcag/lighthouse-expeditions-before.html) · [po](wcag/li
 
 ## Security Bingo
 
-Karta z laboratorium 12 (5 × 5 pól). Stan: **24 / 25** – pole E1 (wyłącznie HTTPS) zamyka wdrożenie.
+Karta z laboratorium 12 (5 × 5 pól). Stan: **24 / 25** – niespełnione jest pole E1 (wyłącznie HTTPS),
+bo aplikacja działa tylko lokalnie, po `http://localhost`.
 Do sprawdzeń z curl potrzebny jest token CSRF i ciasteczko sesji z wcześniejszego `GET /login`.
 
 | Pole | Zabezpieczenie | Stan | Dowód w kodzie | Jak sprawdzić |
@@ -443,7 +444,7 @@ Do sprawdzeń z curl potrzebny jest token CSRF i ciasteczko sesji z wcześniejsz
 | B1 | Nie zdradzam, czy e-mail istnieje | ✅ | `SecurityController::authenticate` – jeden komunikat `login.invalid_credentials`; `AuthService::attempt` weryfikuje `DUMMY_HASH`, gdy konta nie ma (ten sam czas odpowiedzi) | zły e-mail i złe hasło → ten sam komunikat i kod 401; test `AuthServiceTest` |
 | C1 | Walidacja formatu e-maila na serwerze | ✅ | `RegistrationService::emailError` (`filter_var`) – wspólna dla logowania, rejestracji i resetu hasła | wysłanie `anna@` z pominięciem walidacji przeglądarki → 422 |
 | D1 | UserRepository jako singleton / DI | ✅ | wariant DI: serwisy dostają repozytoria w konstruktorze (testy podstawiają atrapy), jedno współdzielone połączenie PDO w `Database::connect` | `tests/Service/AuthServiceTest.php` |
-| E1 | Logowanie i rejestracja tylko przez HTTPS | ⏳ | lokalnie `http://localhost`; na produkcji hosting przekierowuje HTTP → HTTPS (sekcja Deploy) | po wdrożeniu: `curl -I http://…` → przekierowanie na `https://` |
+| E1 | Logowanie i rejestracja tylko przez HTTPS | ❌ | aplikacja nie jest wdrożona publicznie, a lokalnie działa po HTTP; przygotowana jest flaga Secure ciasteczka sesji (pole D3) | – |
 | A2 | Login / register przyjmują dane tylko przez POST | ✅ | [`public/index.php`](public/index.php): `GET /login` i `GET /register` tylko renderują, dane obsługuje `POST`; router dopasowuje metodę HTTP | `curl "localhost:8080/login?email=x&password=y"` → sam formularz |
 | B2 | CSRF w formularzu logowania | ✅ | `$csrfField` w widokach; kontrola centralnie w `public/index.php` dla każdej metody poza GET/HEAD (`hash_equals` w `Session::isValidCsrfToken`) | `POST /login` bez `_csrf` → 403 |
 | C2 | CSRF w formularzu rejestracji | ✅ | jak B2 – ten sam centralny mechanizm, także dla `fetch()` (nagłówek `X-CSRF-Token`) | `POST /register` bez `_csrf` → 403 |
@@ -511,7 +512,9 @@ docker compose exec cron sh -c 'cat /etc/crontabs/root; tail /var/log/reminders.
 
 ## Deploy
 
-_Uzupełniane w zadaniu 807: publiczny adres, hosting, produkcyjne zmienne środowiskowe, baza i uploady._
+Projekt nie jest wdrożony pod publicznym adresem – uruchamia się lokalnie przez Docker Compose
+([instrukcja](#uruchomienie-przez-docker)). Wartości do ustawienia przy ewentualnym wdrożeniu opisuje kolumna
+„Na produkcji” w tabeli [zmiennych środowiskowych](#zmienne-środowiskowe).
 
 ## Zasady pracy
 
