@@ -19,7 +19,7 @@ PHPMailer + Mailpit · PHPUnit 11
 
 | Autor | Zakres |
 |---|---|
-| _(imię i nazwisko – do uzupełnienia)_ | całość: projekt w Figmie, baza danych, backend PHP, frontend, testy, dokumentacja |
+| Jakub Stelmach | całość: projekt w Figmie, baza danych, backend PHP, frontend, testy, dokumentacja |
 
 ## Opis problemu i główne funkcje
 
