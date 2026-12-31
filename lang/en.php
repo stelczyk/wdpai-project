@@ -446,7 +446,6 @@ return [
     'login.error_title' => 'Expedition authorization failed',
     'login.email_hint' => 'Linked to your expedition account',
     'login.forgot' => 'Forgot your password?',
-    'login.remember' => 'Remember me on this device',
     'login.submit' => 'Sign in',
     'login.no_account' => 'Don\'t have an expedition profile yet?',
     'login.register_link' => 'Create a new team account',

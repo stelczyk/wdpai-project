@@ -71,11 +71,6 @@
                     <p class="field-error" id="password-error"><?= htmlspecialchars($errors['password'] ?? '') ?></p>
                 </div>
 
-                <label class="checkbox">
-                    <input type="checkbox" name="remember" value="1">
-                    <?= $t('login.remember') ?>
-                </label>
-
                 <button class="button" type="submit">
                     <?= $t('login.submit') ?>
                     <img src="/img/login/arrow.svg" alt="" width="13" height="13">

@@ -446,7 +446,6 @@ return [
     'login.error_title' => 'Błąd autoryzacji wyprawy',
     'login.email_hint' => 'Połączone z kontem ekspedycyjnym',
     'login.forgot' => 'Nie pamiętasz hasła?',
-    'login.remember' => 'Zapamiętaj mnie na tym urządzeniu',
     'login.submit' => 'Zaloguj się',
     'login.no_account' => 'Nie masz jeszcze profilu wyprawy?',
     'login.register_link' => 'Utwórz nowe konto drużynowe',
