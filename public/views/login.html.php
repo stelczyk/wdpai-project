@@ -81,19 +81,6 @@
                     <img src="/img/login/arrow.svg" alt="" width="13" height="13">
                 </button>
             </form>
-
-            <p class="divider"><?= $t('login.or') ?></p>
-
-            <div class="social">
-                <button class="button-secondary" type="button">
-                    <img src="/img/login/google.svg" alt="" width="16" height="16">
-                    <?= $t('login.google') ?>
-                </button>
-                <button class="button-secondary" type="button">
-                    <img src="/img/login/strava.svg" alt="" width="16" height="16">
-                    <?= $t('login.strava') ?>
-                </button>
-            </div>
         </div>
 
         <div class="auth-switch">

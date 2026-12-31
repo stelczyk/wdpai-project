@@ -652,55 +652,6 @@ input[type="date"]:focus-within {
   transform: translateY(1px);
 }
 
-.divider {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-muted);
-}
-
-.divider::before,
-.divider::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background-color: var(--color-divider);
-}
-
-.social {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.button-secondary {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  width: 100%;
-  height: 2.75rem;
-  padding-inline: var(--space-3);
-  border: 1px solid var(--color-divider);
-  border-radius: var(--radius-md);
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--color-text);
-  background-color: var(--color-ghost);
-  cursor: pointer;
-  transition: background-color 0.15s;
-}
-
-.button-secondary:hover {
-  background-color: var(--color-field);
-}
-
 .auth-switch {
   display: flex;
   flex-direction: column;
